@@ -47,6 +47,11 @@ def collect(board, output):
             used += size
             count += 1
     (output / "download-cache.json").write_text(json.dumps({"bytes": used, "files": count, "limit_bytes": 2 * 1024**3}) + "\n")
+    write_checksums(output)
+
+
+def write_checksums(output):
+    output = Path(output)
     sums = []
     for path in sorted(output.rglob("*")):
         if path.is_file() and path.name != "SHA256SUMS" and path.name != "build.log":
@@ -56,4 +61,7 @@ def collect(board, output):
 
 
 if __name__ == "__main__":
-    collect(sys.argv[1], sys.argv[2])
+    if sys.argv[1] == "--checksums":
+        write_checksums(sys.argv[2])
+    else:
+        collect(sys.argv[1], sys.argv[2])
