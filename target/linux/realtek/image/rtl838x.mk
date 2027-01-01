@@ -150,7 +150,7 @@ define Device/hpe_1920-8g-poe-180w
   SOC := rtl8380
   DEVICE_MODEL := 1920-8G-PoE+ 180W (JG922A)
   DEVICE_PACKAGES += kmod-hwmon-gpiofan
-  FEED_DEVICE_PACKAGES += realtek-poe
+  DEVICE_PACKAGES += kmod-pse-realtek-mcu-uart
   H3C_DEVICE_ID := 0x00010025
   SUPPORTED_DEVICES += hpe,1920-8g-poe
 endef
