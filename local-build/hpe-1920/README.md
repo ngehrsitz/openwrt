@@ -1,5 +1,9 @@
 # Fork-only HPE 1920 PSE builds
 
+See [VALIDATION.md](VALIDATION.md) for the final results and limitations, and
+[SUBMISSION.md](SUBMISSION.md) for the draft upstream submission and companion
+Linux binding work. These documents belong only to the build branch.
+
 This GitHub Actions workflow runs **only on `ngehrsitz/openwrt`**, on
 `ubuntu-24.04`. It builds from source, including the GCC cross-toolchain, one
 profile per runner:
