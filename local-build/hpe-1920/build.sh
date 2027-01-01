@@ -44,7 +44,11 @@ printf '%s\n' \
     'Production JG928A: not accessed or flashed.' > "$out/validation-status.txt"
 python3 local-build/hpe-1920/validate.py --feeds-conf > feeds.conf
 ./scripts/feeds update -a
-./scripts/feeds install -a
+# Install only the requested feed packages and their dependencies. Installing
+# every feed brings unrelated Qt/video Kconfig dependency loops into defconfig.
+./scripts/feeds install luci-ssl luci-app-package-manager luci-app-uhttpd \
+    luci-app-lldpd lm-sensors lldpd curl iperf3 nano \
+    coreutils-sha1sum coreutils-base64
 while read -r name url revision; do
     [[ -n "$name" && "$name" != \#* ]] || continue
     actual=$(git -C "feeds/$name" rev-parse HEAD)

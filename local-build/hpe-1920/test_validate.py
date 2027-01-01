@@ -56,6 +56,9 @@ class ValidationTests(unittest.TestCase):
                 config.write_text(text.replace("CONFIG_PACKAGE_luci-ssl=y", "CONFIG_PACKAGE_luci-ssl=n"))
                 with self.assertRaises(ValueError):
                     validate.check_config(config, board)
+                config.write_text(text.replace("CONFIG_DEVEL=y", "# CONFIG_DEVEL is not set"))
+                with self.assertRaises(ValueError):
+                    validate.check_config(config, board)
 
     def test_image_and_manifest_validation(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as directory:
