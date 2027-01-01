@@ -4,12 +4,12 @@ See [VALIDATION.md](VALIDATION.md) for the final results and limitations, and
 [SUBMISSION.md](SUBMISSION.md) for the draft upstream submission and companion
 Linux binding work. These documents belong only to the build branch.
 
-**Cold-boot blocker:** after a confirmed 20-second mains interruption, AP
-Ethernet/MAC remained on physical port 6 (`lan6`), but PoE delivery appeared on
-`lan3`. The old reversed DTS mapping described inherited realtek-poe state,
-not native power-on numbering. Both board DTS files now use direct mapping;
-the generic driver remains unchanged. Corrected firmware must be rebuilt and
-cold-boot-tested before clearing this blocker. JG928A remains hardware-unverified.
+**Cold-boot regression resolved:** the old reversed DTS described inherited
+realtek-poe state rather than native power-on numbering. Both board DTS files
+now use direct mapping; the generic driver is unchanged. Corrected builds
+passed in run `53090150557`; JG922A passed two cold boots, physical/LuCI control
+on port 6 and admin controls on all eight ports. JG928A remains
+hardware-unverified. See `VALIDATION.md` for precise scope and historical results.
 
 Upstream precedent: Netgear GS110TPP conversion `ded52f63db` explicitly leaves
 MCU mapping enabled and uses direct port numbering. Legacy realtek-poe disables
@@ -157,6 +157,9 @@ compilation is also not a dt-schema validation result. Schema validation is
 currently **unavailable/not run**, not "passed".
 
 ## JG922A hardware validation (2027-01-01)
+
+The following bullets describe the original reversed-mapping image. Corrected
+image results and the resolved cold-boot regression are in `VALIDATION.md`.
 
 The successful build above was installed on the test JG922A using normal
 sysupgrade after image compatibility and SHA-256 verification. The management

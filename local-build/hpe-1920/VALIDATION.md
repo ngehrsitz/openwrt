@@ -3,21 +3,71 @@
 Test date: 2027-01-01. This report belongs to the fork-only build branch,
 not the upstream board patches. No PR was opened and JG928A was not flashed.
 
-**Awaiting corrected build and cold-boot retest:** full power loss exposed that
-the initial reversed DTS mapping described inherited legacy MCU state. Both
-board mappings are now direct; the generic driver is intentionally unchanged.
-Earlier passing warm-state tests remain observations of the old image, not
-validation of the correction. JG928A remains hardware-unverified.
+**Corrected JG922A cold-boot regression resolved:** both board mappings are direct
+and the generic driver is unchanged. Corrected JG922A firmware passed two cold
+boots, physical and LuCI control on port 6, and native admin controls across all
+eight ports. JG928A passed its build but remains hardware-unverified. Binding
+registration and full dt-schema validation are still outstanding.
 
 The corrected series is on `realtek/hpe-1920-native-pse-v2`, with signed-off
 board commits `7b58f1f89969c77f8c09eed59d1dffdb4563fb76` (JG922A) and
 `6ba667ab9f360e40828dac7c3454d68a6d5e9236` (JG928A). Both corrected DTS files
 preprocess/compile/decode successfully, and decoded DTB phandles confirm all
 8/48 direct front-panel-to-PHY-to-PI links. Nine static tests pass, including
-legacy-reversal and JG928A bank-boundary regression cases. Full schema
-validation and corrected-image hardware validation remain outstanding.
+legacy-reversal and JG928A bank-boundary regression cases. Full schema validation
+remains outstanding; corrected-image hardware results are recorded below.
 
-## Inputs and builds
+## Corrected mapping rebuild
+
+Both corrected images passed full source builds in
+[Actions run 53090150557](https://github.com/ngehrsitz/openwrt/actions/runs/53090150557),
+source `5d4a3ab46e35309bdecaaae0ff5b3d50b581811b`. All 50 downloaded artifact
+checksums passed. JG922A's corrected image passed on-device `sysupgrade -T` and
+was installed using normal sysupgrade with management settings, temporary SSH
+access and fan configuration preserved. JG928A remains unflashed.
+
+| Board | Workspace maximum observed | Filesystem growth maximum observed | Job duration |
+| --- | --- | --- | --- |
+| JG922A | 16.55 GiB | 15.70 GiB | 50m 58s |
+| JG928A | 16.57 GiB | 15.72 GiB | 1h 18m 57s |
+
+Corrected sysupgrade SHA-256 checksums:
+
+- JG922A: `b30c71efab45e0bf346091f2db66ba3fc15b485e941907222f294e171a3dffdc`
+- JG928A: `846d960d9e083d22509da26f2d061544646de23e67ae79147d9e7726d3747f45`
+
+## Corrected JG922A hardware results
+
+Firmware revision: `r0-5d4a3ab`; kernel 6.18.71. The AP stayed on physical
+port 6, with the management uplink on port 8 throughout the corrected tests.
+
+| Check | Result |
+| --- | --- |
+| Native discovery/status | Nuvoton M05xx MCU, BCM59121 `0xe121`; all eight copper ports expose native PSE; both SFP ports excluded |
+| Corrected physical mapping | AP MAC/link and class-4 delivery agree on `lan6` → PI5; `lan3` correctly reports searching |
+| Cold boot 1 | Dedicated socket confirmed ON → OFF → 20 seconds → ON; only lan6 delivered; final 10/10 AP pings; SSH and fan restored |
+| Cold boot 2 | Same confirmed mains cycle and correct mapping; final 10/10 AP pings; SSH and fan restored |
+| Physical ethtool control | Port 6 disable removed power/link and all 5 ping replies; enable restored class-4 delivery and final 10/10 replies |
+| Remaining admin controls | Ports 1–5, 7 and 8 passed disable/enable and state readback, restoring original enabled settings; powered port 6 was skipped here because separately tested |
+| Corrected LuCI control | Browser port 6 Disabled → Save & Apply removed power/link and all 5 ping replies; Enabled → Save & Apply restored delivery and final 10/10 replies |
+| Configuration | Network configuration byte-for-byte restored after browser test; no pending changes; browser logged out |
+| Voltage | PI5 measured 53.1068 V after first cold boot, 52.9779 V after second, and 53.1068 V in final collection |
+| Final AP observation | Class 4, delivering 6900 mW; 10/10 pings, 1.288 ms average RTT |
+| Fan | Target 5000 RPM, alarm 0 after both cold boots and final collection |
+| End state | Clean shutdown confirmed by serial System halted; smart socket OFF confirmed twice; no factory reset performed |
+
+These corrected-image physical mapping/control results cover port 6. The
+compiled DTBs verify direct links for all 8/48 ports, and all eight JG922A
+software admin controls passed. The user did not repeat the full physical
+port-by-port sweep after installing this image. Earlier all-port physical
+mapping observations belong to the original warm-state image below and must
+not be represented as a corrected cold-state sweep. Front-panel LED behavior
+was not independently observed during the corrected tests.
+
+The initial reversed-image cold-boot failure is retained below as regression
+evidence, not an unresolved failure of this corrected image.
+
+## Original reversed-mapping image: inputs and builds
 
 - Board commits: JG922A `4a4424e13dea38e2514ab20d8ae18422d90715e7`;
   JG928A `06b93c6aaf361685eb6c260b9ead0a74faba08fa`.
@@ -43,7 +93,7 @@ usage was sampled every five seconds; workspace allocation was measured at
 named phases. These are observations, not guaranteed absolute peaks. Retain
 the 25 GiB free-space preflight for future builds.
 
-## JG922A results
+## Original reversed-mapping image: JG922A results
 
 The image passed `sysupgrade -T` and was installed using normal sysupgrade.
 Kernel: 6.18.71. Firmware revision: `r0-fbd85d7` (custom-build revision).
@@ -95,8 +145,9 @@ policy. The user intends to reset the switch after testing; no reset was done.
   survives warm reboots until the first power cycle. Our correction therefore
   maps JG922A phy8..15 to PI0..7 and JG928A phy0..47 to PI0..47, leaving the driver
   unchanged. The cold-boot JG922A observation (physical port 6 draws through PI5)
-  supports this correction; JG928A is based on matching protocol/upstream
-  precedent and remains unverified on hardware. Retest corrected firmware.
+  supports this correction; both subsequent corrected cold boots passed.
+  JG928A is based on matching protocol/upstream precedent and remains unverified
+  on hardware.
 
 - The U6 Pro is a class-4 PD, but observations around 5.6–7.3 W do not prove
   full 30 W port operation or aggregate 180 W supply-budget enforcement.

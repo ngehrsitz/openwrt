@@ -2,11 +2,12 @@
 
 Suggested title: **realtek: migrate HPE JG922A and JG928A to native PSE**
 
-**DO NOT SUBMIT YET:** subsequent cold-boot testing exposed a PoE mapping
-mismatch (`lan6` Ethernet/AP, `lan3` reported power) in the old reversed DTS.
-Both boards now use direct native mapping, following upstream GS110TPP precedent;
-the generic driver is unchanged. Rebuild and cold-boot retest before updating
-this draft to ready status. JG928A remains build-only/hardware-unverified.
+The old reversed-DTS cold-boot regression is resolved: both corrected builds
+passed in Actions run 53090150557, and JG922A passed two cold boots and physical
+and LuCI control on port 6. Both boards use direct native mapping; the generic
+driver is unchanged. JG928A remains build-only/hardware-unverified. Complete
+Linux compatible registration and full dt-schema validation before claiming
+binding compliance or submitting a schema-clean series.
 
 ## Description
 
@@ -46,15 +47,17 @@ The corrected two-commit series is on local branch
 ## Validation summary
 
 - Both boards passed full source firmware builds and DTS compilation.
-- JG922A was installed on hardware: native controller discovery, eight copper
-  ports, SFP exclusion, physical powered-status mapping on all eight ports,
-  physical ethtool and LuCI power cycling, and warm reboot with a PD attached
-  were checked. Final AP ping was 10/10 with no loss.
+- Corrected JG922A firmware was installed on hardware: native status on all eight
+  copper ports, SFP exclusion, physical mapping/control on port 6, browser LuCI
+  power cycling, admin controls on the other seven ports, and two cold boots
+  with a PD attached passed. Each final AP ping was 10/10 with no loss.
+- Earlier all-port physical mapping and warm-reboot observations were on the
+  original image with retained legacy MCU state, not a corrected cold-state
+  port-by-port sweep. Do not conflate these with corrected-image validation.
 - JG922A MCU identifies a Nuvoton M05xx and BCM59121 (`0xe121`).
 - JG928A was build-tested only; production equipment was not flashed or reset.
-- No full-load, aggregate budget enforcement, overload or cold power-cycle
-  success is claimed. Cold-boot mapping failed and is a submission blocker.
-  See `VALIDATION.md` for evidence attribution and details.
+- No full-load, aggregate budget enforcement, overload or corrected front-panel
+  LED result is claimed. See `VALIDATION.md` for evidence attribution and details.
 
 ## Binding dependency and review status
 
