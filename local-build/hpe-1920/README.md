@@ -175,7 +175,18 @@ configuration, temporary SSH key and existing fan setting were preserved.
 - Installed LuCI resources contain native PoE/PSE device options and consume
   the verified ubus PSE status. HTTPS returns the LuCI login page (HTTP 403
   before authentication). The user verified powered status in the authenticated
-  web UI; web UI enable/disable control remains unverified.
+  web UI. Browser automation then tested Devices → lan6 → PoE / PSE options:
+  Disabled → Save & Apply removed power/link and all five pings failed;
+  Enabled → Save & Apply restored class-4 delivery and AP connectivity after
+  approximately one minute, with a final ten pings and zero loss. The saved
+  network configuration was byte-for-byte identical to the pre-test backup.
+  The test browser was logged out afterward. HTTP was used for browser testing
+  after HTTPS navigation failed; HTTPS login-page serving was checked separately.
+
+LuCI warns that no root password is configured. Temporary SSH access is key-only,
+but that does not secure passwordless web login. Set a root password or restrict
+web access before leaving the test switch in service; credentials are not part
+of this build or the upstream board migration.
 
 **Hardware-test limitation:** powered-status mapping was checked on all ports,
 but physical disable/enable control was tested only on port 8. The class-4 PD
