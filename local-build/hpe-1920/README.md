@@ -154,14 +154,34 @@ configuration, temporary SSH key and existing fan setting were preserved.
   management SSH, enabled port settings and the fan target/alarm were rechecked.
   The running device tree contains the 180000 mW supply budget; this verifies
   configuration, not power-budget enforcement under load.
+- Physical port 8 passed with a UniFi U6 Pro: its MAC was learned on `lan8`,
+  LLDP identified the AP, class 4 delivery and actual consumption were reported,
+  and the AP answered ping. Disabling PoE removed carrier and all five test
+  pings failed; re-enabling restored delivery and the AP answered again after
+  about 68 seconds. The final ten pings had zero loss. This verifies physical
+  delivery/control and mapping for port 8, not the other seven ports.
+- Powered-status mapping was subsequently checked on all eight physical ports:
+  direct native/MAC observations on 8, 7, 5 and 6, plus user-observed matching
+  LuCI status on 3, 1, 2, 4 and 6. Syslog link events corroborate the user's
+  sequence 5 → 3 → 1 → 2 → 4 → 6, but do not themselves prove PoE state.
+  The AP was identified by MAC/LLDP on port 6 and answered five pings without
+  loss. The management uplink was moved to port 8.
+- Warm reboot with the AP attached to port 6 passed: after boot the native
+  controller was discovered, port 6 delivered class-4 power (5500 mW observed),
+  AP MAC/LLDP matched, ten pings had zero loss, SSH worked, and the fan target
+  was 5000 RPM with alarm 0. The serial service-completion watcher timed out
+  because it expected the final hostname in the early console prompt; these
+  results were verified directly after boot, not inferred from that watcher.
 - Installed LuCI resources contain native PoE/PSE device options and consume
   the verified ubus PSE status. HTTPS returns the LuCI login page (HTTP 403
-  before authentication). Authenticated browser rendering/control was not tested.
+  before authentication). The user verified powered status in the authenticated
+  web UI; web UI enable/disable control remains unverified.
 
-**Hardware-test limitation:** no attached powered device was present. Proving
-physical port mapping and power delivery requires attaching and moving an IEEE
-PoE-powered device. No class-4 load, overload, cold-boot or physical power-delivery
-test is implied. The production JG928A was neither flashed nor power-cycled.
+**Hardware-test limitation:** powered-status mapping was checked on all ports,
+but physical disable/enable control was tested only on port 8. The class-4 PD
+consumed roughly 5.6–7.3 W in recorded observations, not a full-power class-4 load.
+No overload, cold-boot or full-budget enforcement test is implied. The production
+JG928A was neither flashed nor power-cycled.
 
 No rootfs overlay or fan-speed default is installed. **Do not add a 5000-RPM
 upstream default.** Preserve any existing hardware-specific fan setting through
