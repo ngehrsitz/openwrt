@@ -1,0 +1,119 @@
+# Fork-only HPE 1920 PSE builds
+
+This GitHub Actions workflow runs **only on `ngehrsitz/openwrt`**, on
+`ubuntu-24.04`. It builds from source, including the GCC cross-toolchain, one
+profile per runner:
+
+| Choice | Hardware | Target | Profile | PoE budget |
+| --- | --- | --- | --- | --- |
+| `jg922a` | JG922A, 8 ports | realtek/rtl838x | hpe_1920-8g-poe-180w | 180 W |
+| `jg928a` | JG928A, 48 ports | realtek/rtl839x | hpe_1920-48g-poe | 370 W |
+| `both` | Both, independent jobs | As above | As above | As above |
+
+## Run on the fork, not the 16 GB local disk
+
+Commit board support first; keep these fork-only files in a **separate build
+branch/commit**, not the upstream board-support submissions. Pushes to the exact
+branch **`build/hpe-1920-pse-ci`** build both boards, allowing the first run even
+when GitHub has not registered this workflow on the default branch. Do not
+change the fork default branch or open a PR merely to register a workflow.
+When GitHub makes manual dispatch available, select the build branch under
+**Actions → HPE 1920 PSE firmware (fork only) → Run workflow** and choose
+`both` (the default), `jg922a`, or `jg928a`. Dispatch availability is subject to
+GitHub's default-branch workflow registration rules; the exact-branch push
+trigger does not rely on dispatch. Parent coordination handles the separately
+authorized push and actual builds; these scripts do not push anything.
+
+There are no PR/scheduled or other-branch push triggers, Docker dependencies, SSH credentials,
+or deployment steps. `contents: read` is the only requested token permission,
+and checkout does not persist credentials. **Never put SSH private keys in the
+repository, generated firmware, or workflow.** Running this workflow cannot
+access or flash a switch. The production JG928A remains untouched.
+
+The build branch adds an exact branch exclusion to the inherited kernel,
+tools, toolchain, packages and container-publishing push workflows. This avoids
+triggering unrelated bulk builds or publishing containers when the initial
+branch push includes changes since the fork's older default branch. These
+exclusions belong only to the build branch, not the upstream migration.
+
+## Build policy
+
+Only a single device and the requested diagnostic/LuCI packages are selected;
+normal base-image dependencies remain. `config.common` lists the exact required
+packages and explicitly excludes `realtek-poe`, reduced `ethtool`, `dnsmasq`,
+`dnsmasq-full`, `odhcpd`, and `odhcpd-ipv6only`. Validation after `make defconfig`
+fails if dependencies silently reinstate these or drop a required package.
+The resulting firmware package manifest is checked too. No ALL, SDK, or
+ImageBuilder build is enabled. LuCI HTTPS is included, but this is a switch
+image without DHCP servers.
+
+The runner reclaims only named unused preinstalled Android/.NET/GHC/CodeQL/
+PowerShell/Azure directories and requires at least **25 GiB free after package
+installation**. It does not delete source, workspace, or build directories.
+Full builds can take considerably longer than 30 minutes (six-hour timeout).
+Host LLVM 18 (`CONFIG_BPF_TOOLCHAIN_HOST`, supported by this source tree) avoids
+building LLVM; the target GCC cross-toolchain is still built normally. The
+download-only cache holds at most 2 GiB per target, with weekly keys and GitHub's
+normal cache eviction; it never caches the entire toolchain/SDK. The original
+`dl` contents and source are preserved, and only the dedicated cache directory
+is refreshed. Stale download hashes are still verified by OpenWrt.
+
+## Reproducibility and artifacts
+
+`feeds.lock` pins **all five active feeds** from `feeds.conf.default`. They were
+resolved at implementation time using their upstream development heads:
+these feed repositories use `master`, not `main` (the public API returned 422
+for `main`). Changing the active feed set/URLs fails validation until pins are
+updated deliberately. `scripts/feeds` receives `URL^commit`, and actual checked
+out SHAs are verified. Action SHAs were resolved from the latest public release
+tags using `gh api` on 2027-01-01: checkout v7.0.1, cache v6.1.0, and
+upload-artifact v7.0.2.
+
+Artifacts expire after **7 days** and contain only this board's initramfs and
+sysupgrade images, package manifests, image metadata, source SHA/commit/status/
+tracked diff, feed revisions, requested/resolved config, diffconfig, checksums,
+runner compiler versions, build exit code, and build logs. Failures also upload
+available diagnostics. No build tree, package repository, or SDK is uploaded.
+The live tee build log is excluded from checksums because it is still open;
+firmware and the other completed outputs are checksummed. A source SHA plus
+feed pins makes inputs repeatable, not a guarantee of bit-identical output
+across changing Ubuntu package versions or timestamps.
+
+Download artifacts promptly and verify `SHA256SUMS` before any **separately
+authorized**, hardware-specific boot/flash procedure. Initramfs is for a
+separate RAM-boot test; the workflow does not automate TFTP or sysupgrade.
+
+## Static tests
+
+```sh
+python3 -B -m unittest discover -s local-build/hpe-1920 -p 'test_*.py' -v
+python3 -B local-build/hpe-1920/validate.py --source
+bash -n local-build/hpe-1920/build.sh
+bash -n local-build/hpe-1920/prepare-runner.sh
+```
+
+The validator checks every PSE PI/vpwr supply, exact budgets, JG922A's reversed
+phy8..15 mapping, and JG928A's reversal within every bank of eight (48 ports).
+It rejects legacy daemon selection on migrated profiles and legacy
+`02_network` entries while retaining unrelated HPE legacy entries/packages.
+These are static checks, not hardware tests.
+
+**dt-schema limitation:** Linux master's `realtek,pse-mcu-gen1.yaml` enumerates
+board-specific compatibles. The new `hpe,1920-8g-poe-180w-pse` and
+`hpe,1920-48g-poe-pse` need upstream Linux binding registration before claiming
+dt-schema compliance. This OpenWrt driver backport does not include that YAML;
+the regex validator cannot prove schema compliance. A successful firmware
+compilation is also not a dt-schema validation result. Schema validation is
+currently **unavailable/not run**, not "passed".
+
+**Hardware-test limitation:** the current JG922A baseline has no attached PD
+and reads 0 W. Admin-control and topology checks can be performed separately,
+but proving the physical port mapping and power delivery requires the user to
+attach and move a PoE-powered device. Static validation and successful builds
+must not be reported as physical power-delivery tests. Leave the production
+JG928A untouched.
+
+No rootfs overlay or fan-speed default is installed. **Do not add a 5000-RPM
+upstream default.** Preserve any existing hardware-specific fan setting through
+the switch's existing `/etc/rc.local` and the separately reviewed backup/restore
+procedure; the build neither captures nor overwrites it.

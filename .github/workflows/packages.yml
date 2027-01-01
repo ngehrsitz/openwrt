@@ -19,6 +19,7 @@ on:
       - 'toolchain/**'
     branches-ignore:
       - master
+      - build/hpe-1920-pse-ci
   workflow_dispatch:
 
 permissions:

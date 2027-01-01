@@ -1,0 +1,85 @@
+name: HPE 1920 PSE firmware (fork only)
+
+on:
+  push:
+    branches:
+      - build/hpe-1920-pse-ci
+  workflow_dispatch:
+    inputs:
+      board:
+        description: Firmware to build (does not flash any switch)
+        required: true
+        default: both
+        type: choice
+        options:
+          - both
+          - jg922a
+          - jg928a
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hpe-1920-pse-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  select:
+    if: github.repository == 'ngehrsitz/openwrt'
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      # Latest public releases and commit SHAs verified by gh api on 2027-01-01.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate fixed board selection and source mappings
+        id: select
+        env:
+          BOARD_SELECTION: ${{ github.event_name == 'push' && 'both' || inputs.board }}
+        run: |
+          python3 -B -m unittest discover -s local-build/hpe-1920 -p 'test_*.py' -v
+          python3 -B local-build/hpe-1920/validate.py --source
+          matrix=$(python3 -B local-build/hpe-1920/validate.py --matrix "$BOARD_SELECTION")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    name: ${{ matrix.board }} / realtek-${{ matrix.subtarget }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare ephemeral runner and require 25 GiB free
+        run: bash local-build/hpe-1920/prepare-runner.sh
+      - name: Set weekly download-cache generation
+        id: cache-week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore bounded download-only cache (no toolchain/SDK)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .hpe-download-cache
+          key: hpe-dl-v1-${{ runner.os }}-${{ matrix.subtarget }}-${{ hashFiles('local-build/hpe-1920/feeds.lock', 'local-build/hpe-1920/config.common', 'include/kernel-*.mk') }}-${{ steps.cache-week.outputs.week }}
+          restore-keys: |
+            hpe-dl-v1-${{ runner.os }}-${{ matrix.subtarget }}-${{ hashFiles('local-build/hpe-1920/feeds.lock', 'local-build/hpe-1920/config.common', 'include/kernel-*.mk') }}-
+            hpe-dl-v1-${{ runner.os }}-${{ matrix.subtarget }}-
+      - name: Full source build, single profile
+        env:
+          BOARD: ${{ matrix.board }}
+        run: bash local-build/hpe-1920/build.sh "$BOARD"
+      - name: Upload compact firmware and diagnostics even on build failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hpe-1920-pse-${{ matrix.board }}-${{ github.sha }}
+          path: artifacts/${{ matrix.board }}/
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 6

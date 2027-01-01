@@ -11,6 +11,7 @@ on:
       - 'toolchain/**'
     branches-ignore:
       - master
+      - build/hpe-1920-pse-ci
 
 permissions:
   contents: read

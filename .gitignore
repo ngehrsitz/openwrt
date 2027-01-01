@@ -36,3 +36,6 @@ git-src
 .ccache
 .sccache
 .vscode*
+/artifacts/
+/.hpe-download-cache/
+/local-build/hpe-1920/__pycache__/
