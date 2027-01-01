@@ -98,6 +98,11 @@ It rejects legacy daemon selection on migrated profiles and legacy
 `02_network` entries while retaining unrelated HPE legacy entries/packages.
 These are static checks, not hardware tests.
 
+Both migrated board descriptions were also preprocessed and compiled locally
+with GCC and DTC 1.6.1. The generated DTBs retain the existing SoC-level DTC
+warnings; no new PSE node errors were reported. This checks syntax and node
+references, not the controller's behavior or binding-schema compliance.
+
 **dt-schema limitation:** Linux master's `realtek,pse-mcu-gen1.yaml` enumerates
 board-specific compatibles. The new `hpe,1920-8g-poe-180w-pse` and
 `hpe,1920-48g-poe-pse` need upstream Linux binding registration before claiming
