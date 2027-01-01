@@ -55,7 +55,7 @@ define Device/hpe_1920-48g-poe
   SOC := rtl8393
   DEVICE_MODEL := 1920-48G-PoE (JG928A)
   DEVICE_PACKAGES += kmod-hwmon-gpiofan
-  FEED_DEVICE_PACKAGES += realtek-poe
+  DEVICE_PACKAGES += kmod-pse-realtek-mcu-uart
   H3C_DEVICE_ID := 0x0001002b
 endef
 TARGET_DEVICES += hpe_1920-48g-poe
