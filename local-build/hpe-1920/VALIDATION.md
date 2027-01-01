@@ -3,6 +3,11 @@
 Test date: 2027-01-01. This report belongs to the fork-only build branch,
 not the upstream board patches. No PR was opened and JG928A was not flashed.
 
+**BLOCKED by cold-boot testing:** a subsequent full power cycle exposed incorrect
+PoE status mapping. Earlier passing warm-state tests remain valid observations,
+but do not establish reliable operation from power-on. Do not submit this series
+as fully hardware-validated until the startup issue is fixed and retested.
+
 ## Inputs and builds
 
 - Board commits: JG922A `4a4424e13dea38e2514ab20d8ae18422d90715e7`;
@@ -66,10 +71,25 @@ policy. The user intends to reset the switch after testing; no reset was done.
 
 ## Limits and outstanding upstream work
 
+- Cold boot was subsequently performed using the user-confirmed dedicated
+  Tasmota socket: queued OFF, 20-second delay, ON. OFF and ON were confirmed,
+  the switch booted, SSH and the fan target/alarm recovered, and AP ping later
+  passed 10/10. However, the AP MAC/link was on `lan6` while class-4 delivery
+  and approximately 5.5–5.6 W were reported on `lan3`. Port 6 reported searching
+  and its voltage fell back to nominal 54 V; PI5 instead measured approximately
+  52.98 V. Cold-boot mapping therefore FAILED. Initial recovery pings also lost
+  packets while the AP started; later zero-loss ping does not resolve mapping.
+- Likely cause, not yet experimentally confirmed: legacy realtek-poe v1.3.2
+  explicitly calls `poe_cmd_port_mapping_enable(mcu, false)` during startup
+  (Gen1 opcode 0x02); the native driver's probe lacks equivalent normalization.
+  The old MCU remapping state may survive warm reboots but not power loss.
+  Do not blindly reverse the DTS mapping to compensate for an unnormalized
+  firmware state. A driver initialization fix and another cold boot are needed.
+
 - The U6 Pro is a class-4 PD, but observations around 5.6–7.3 W do not prove
   full 30 W port operation or aggregate 180 W supply-budget enforcement.
-- No overload, short-circuit, prolonged soak, cold power-cycle or JG928A native
-  hardware validation was performed. The user lacks suitable additional loads.
+- No overload, short-circuit, prolonged soak or JG928A native hardware validation
+  was performed. The user lacks suitable additional loads.
 - The running JG922A device tree contains a 180000 mW supply budget; that is
   configuration evidence, not enforcement evidence.
 - The existing BCM59121 driver advertises/clamps per-port limits to 30000 mW.

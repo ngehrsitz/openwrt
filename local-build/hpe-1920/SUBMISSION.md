@@ -2,6 +2,11 @@
 
 Suggested title: **realtek: migrate HPE JG922A and JG928A to native PSE**
 
+**DO NOT SUBMIT YET:** subsequent cold-boot testing exposed a PoE mapping
+mismatch (`lan6` Ethernet/AP, `lan3` reported power). The native driver's Gen1
+startup likely needs to disable MCU internal remapping as the legacy daemon
+does. Resolve and cold-boot retest before updating this draft to ready status.
+
 ## Description
 
 Migrate the HPE 1920-8G-PoE+ 180W (JG922A) and 1920-48G-PoE (JG928A)
@@ -40,7 +45,8 @@ logs, temporary access keys and the user-specific fan configuration.
 - JG922A MCU identifies a Nuvoton M05xx and BCM59121 (`0xe121`).
 - JG928A was build-tested only; production equipment was not flashed or reset.
 - No full-load, aggregate budget enforcement, overload or cold power-cycle
-  result is claimed. See `VALIDATION.md` for evidence attribution and details.
+  success is claimed. Cold-boot mapping failed and is a submission blocker.
+  See `VALIDATION.md` for evidence attribution and details.
 
 ## Binding dependency and review status
 

@@ -4,6 +4,12 @@ See [VALIDATION.md](VALIDATION.md) for the final results and limitations, and
 [SUBMISSION.md](SUBMISSION.md) for the draft upstream submission and companion
 Linux binding work. These documents belong only to the build branch.
 
+**Cold-boot blocker:** after a confirmed 20-second mains interruption, AP
+Ethernet/MAC remained on physical port 6 (`lan6`), but PoE delivery appeared on
+`lan3`. The switch and AP recovered network access, but reliable PSE mapping
+from power-on is not established. Likely missing Gen1 MCU port-remapping
+normalization in native driver initialization requires investigation and retest.
+
 This GitHub Actions workflow runs **only on `ngehrsitz/openwrt`**, on
 `ubuntu-24.04`. It builds from source, including the GCC cross-toolchain, one
 profile per runner:
@@ -195,7 +201,8 @@ of this build or the upstream board migration.
 **Hardware-test limitation:** powered-status mapping was checked on all ports,
 but physical disable/enable control was tested only on port 8. The class-4 PD
 consumed roughly 5.6–7.3 W in recorded observations, not a full-power class-4 load.
-No overload, cold-boot or full-budget enforcement test is implied. The production
+No overload or full-budget enforcement test is implied; subsequent cold-boot
+mapping failed as noted above. The production
 JG928A was neither flashed nor power-cycled.
 
 No rootfs overlay or fan-speed default is installed. **Do not add a 5000-RPM
