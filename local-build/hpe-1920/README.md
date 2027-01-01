@@ -14,14 +14,15 @@ profile per runner:
 
 Commit board support first; keep these fork-only files in a **separate build
 branch/commit**, not the upstream board-support submissions. Pushes to the exact
-branch **`build/hpe-1920-pse-ci`** build both boards, allowing the first run even
-when GitHub has not registered this workflow on the default branch. Do not
-change the fork default branch or open a PR merely to register a workflow.
+branch **`build/hpe-1920-pse-ci`** build both boards. If GitHub does not register
+the workflow on an older fork, temporarily selecting the build branch as the
+fork's default requires the owner's approval. Restore `main` after testing;
+do not alter its contents or open a PR merely to register a workflow.
 When GitHub makes manual dispatch available, select the build branch under
 **Actions → HPE 1920 PSE firmware (fork only) → Run workflow** and choose
 `both` (the default), `jg922a`, or `jg928a`. Dispatch availability is subject to
 GitHub's default-branch workflow registration rules; the exact-branch push
-trigger does not rely on dispatch. Parent coordination handles the separately
+trigger provides the other entry point. Parent coordination handles the separately
 authorized push and actual builds; these scripts do not push anything.
 
 There are no PR/scheduled or other-branch push triggers, Docker dependencies, SSH credentials,
