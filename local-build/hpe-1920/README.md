@@ -66,6 +66,12 @@ is refreshed. Stale download hashes are still verified by OpenWrt.
 
 ## Reproducibility and artifacts
 
+Storage artifacts include byte-accurate allocated workspace/directory sizes at
+named build phases, filesystem free/used space sampled every five seconds, and
+`storage-summary.json`. The summary distinguishes build workspace size from
+whole-filesystem growth and reports the maximum observed, not an unsampled
+absolute peak. Measurements include the final firmware/artifact/cache stage.
+
 `feeds.lock` pins **all five active feeds** from `feeds.conf.default`. They were
 resolved at implementation time using their upstream development heads:
 these feed repositories use `master`, not `main` (the public API returned 422
