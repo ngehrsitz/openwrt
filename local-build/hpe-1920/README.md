@@ -6,9 +6,17 @@ Linux binding work. These documents belong only to the build branch.
 
 **Cold-boot blocker:** after a confirmed 20-second mains interruption, AP
 Ethernet/MAC remained on physical port 6 (`lan6`), but PoE delivery appeared on
-`lan3`. The switch and AP recovered network access, but reliable PSE mapping
-from power-on is not established. Likely missing Gen1 MCU port-remapping
-normalization in native driver initialization requires investigation and retest.
+`lan3`. The old reversed DTS mapping described inherited realtek-poe state,
+not native power-on numbering. Both board DTS files now use direct mapping;
+the generic driver remains unchanged. Corrected firmware must be rebuilt and
+cold-boot-tested before clearing this blocker. JG928A remains hardware-unverified.
+
+Upstream precedent: Netgear GS110TPP conversion `ded52f63db` explicitly leaves
+MCU mapping enabled and uses direct port numbering. Legacy realtek-poe disables
+mapping and reverses numbering/front-panel PoE LEDs; this state survives warm
+reboots but clears on power loss. After upgrading from realtek-poe, perform one
+full power cycle before relying on native port controls. See
+https://github.com/openwrt/openwrt/pull/25298.
 
 This GitHub Actions workflow runs **only on `ngehrsitz/openwrt`**, on
 `ubuntu-24.04`. It builds from source, including the GCC cross-toolchain, one
@@ -128,8 +136,9 @@ bash -n local-build/hpe-1920/build.sh
 bash -n local-build/hpe-1920/prepare-runner.sh
 ```
 
-The validator checks every PSE PI/vpwr supply, exact budgets, JG922A's reversed
-phy8..15 mapping, and JG928A's reversal within every bank of eight (48 ports).
+The validator checks every PSE PI/vpwr supply, exact budgets, JG922A's direct
+phy8..15 → PI0..7 mapping, and JG928A's direct phy0..47 → PI0..47 mapping.
+Regression tests reject legacy reversed mappings and JG928A bank-boundary swaps.
 It rejects legacy daemon selection on migrated profiles and legacy
 `02_network` entries while retaining unrelated HPE legacy entries/packages.
 These are static checks, not hardware tests.

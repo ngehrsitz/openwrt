@@ -3,9 +3,10 @@
 Suggested title: **realtek: migrate HPE JG922A and JG928A to native PSE**
 
 **DO NOT SUBMIT YET:** subsequent cold-boot testing exposed a PoE mapping
-mismatch (`lan6` Ethernet/AP, `lan3` reported power). The native driver's Gen1
-startup likely needs to disable MCU internal remapping as the legacy daemon
-does. Resolve and cold-boot retest before updating this draft to ready status.
+mismatch (`lan6` Ethernet/AP, `lan3` reported power) in the old reversed DTS.
+Both boards now use direct native mapping, following upstream GS110TPP precedent;
+the generic driver is unchanged. Rebuild and cold-boot retest before updating
+this draft to ready status. JG928A remains build-only/hardware-unverified.
 
 ## Description
 
@@ -14,26 +15,33 @@ from realtek-poe to the native Realtek MCU UART PSE driver.
 
 Both boards use the first-generation MCU protocol on UART1 at 19200 baud.
 Describe fixed 180 W/370 W PoE supplies and connect them to the controller
-`vmain-supply` and every PI's `vpwr-supply`. Preserve the existing MCU port
-numbering: reverse the eight JG922A copper ports and reverse each eight-port
-group on JG928A. Keep SFP ports outside the PSE topology.
+`vmain-supply` and every PI's `vpwr-supply`. Use the MCU's native power-on port
+numbering: JG922A lan1..8 → PI0..7 and JG928A lan1..48 → PI0..47. Do not preserve
+the legacy daemon's reversed mapping. Keep SFP ports outside the PSE topology.
 
 Select `kmod-pse-realtek-mcu-uart` and remove the two boards' legacy
 `ucidef_set_poe` cases and default realtek-poe selection. Other HPE boards and
 their existing daemon selections remain unchanged. Native netifd device
 settings and LuCI handle per-port controls.
 
+An upgrade from realtek-poe requires a full power cycle to clear the old daemon's
+retained MCU mapping state before relying on native port numbering or controls.
+This follows the Netgear GS110TPP migration in PR #25298; no generic Gen1 mapping
+command or board-specific startup script is added.
+
 ## Commit scope
 
 Only these two signed-off commits belong in the OpenWrt submission:
 
-1. `4a4424e13dea38e2514ab20d8ae18422d90715e7`
+1. `7b58f1f89969c77f8c09eed59d1dffdb4563fb76`
    `realtek: migrate HPE JG922A to the native PSE driver`
-2. `06b93c6aaf361685eb6c260b9ead0a74faba08fa`
+2. `6ba667ab9f360e40828dac7c3454d68a6d5e9236`
    `realtek: migrate HPE JG928A to the native PSE driver`
 
 Exclude `local-build/`, workflow changes, build feed pins, this draft, hardware
 logs, temporary access keys and the user-specific fan configuration.
+The corrected two-commit series is on local branch
+`realtek/hpe-1920-native-pse-v2`; the original migration branch is preserved.
 
 ## Validation summary
 
@@ -67,5 +75,6 @@ was not rebuilt on this newer HEAD; refresh/retest if rebasing before sending.
 References:
 - https://github.com/openwrt/openwrt/pull/26999
 - https://github.com/openwrt/openwrt/pull/27418
+- https://github.com/openwrt/openwrt/pull/25298
 
 No PR, push, mailing-list submission or switch reset is performed by this draft.

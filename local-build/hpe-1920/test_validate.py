@@ -1,5 +1,6 @@
 """Positive and mutation tests without writing to source/board files."""
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -39,6 +40,47 @@ class ValidationTests(unittest.TestCase):
                 with self.subTest(board=spec["board"]):
                     with self.assertRaises(ValueError):
                         validate.check_dts(mutated, spec)
+
+    def test_native_mapping_after_power_on(self):
+        for board, spec in validate.BOARDS.items():
+            path = validate.ROOT / "target/linux/realtek/dts" / f'{spec["soc"]}_{spec["profile"]}.dts'
+            text = path.read_text()
+            pairs = [(int(phy), int(pi)) for phy, pi in
+                     re.findall(r"&phy(\d+)\s*\{\s*pses\s*=\s*<&pse_pi(\d+)>;", text)]
+            first_phy = 8 if board == "jg922a" else 0
+            self.assertEqual(pairs, [(first_phy + pi, pi) for pi in range(spec["ports"])])
+            if board == "jg922a":
+                # Cold-boot observation: physical lan6 is phy13 and MCU PI5,
+                # not PI2 as in the inherited realtek-poe warm state.
+                self.assertEqual(dict(pairs)[13], 5)
+            else:
+                for boundary in (0, 7, 8, 15, 16, 23, 24, 31, 32, 39, 40, 47):
+                    self.assertEqual(dict(pairs)[boundary], boundary)
+            validate.check_dts(text, spec)
+
+    def test_legacy_reversed_mappings_rejected(self):
+        for spec in validate.BOARDS.values():
+            path = validate.ROOT / "target/linux/realtek/dts" / f'{spec["soc"]}_{spec["profile"]}.dts'
+            text = path.read_text()
+            # Keep a bijection and all supplies intact: only reverse PI numbers
+            # within banks, reproducing the old warm-state mapping exactly.
+            mutated = re.sub(r"pses = <&pse_pi(\d+)>;", lambda match:
+                             f'pses = <&pse_pi{int(match[1]) ^ 7}>;', text)
+            with self.subTest(board=spec["board"]):
+                with self.assertRaisesRegex(ValueError, "PHY-to-PSE mapping"):
+                    validate.check_dts(mutated, spec)
+
+    def test_jg928a_bank_boundary_swaps_rejected(self):
+        spec = validate.BOARDS["jg928a"]
+        path = validate.ROOT / "target/linux/realtek/dts" / f'{spec["soc"]}_{spec["profile"]}.dts'
+        for boundary in (7, 15, 23, 31, 39):
+            text = path.read_text()
+            swap = {boundary: boundary + 1, boundary + 1: boundary}
+            mutated = re.sub(r"pses = <&pse_pi(\d+)>;", lambda match:
+                             f'pses = <&pse_pi{swap.get(int(match[1]), int(match[1]))}>;', text)
+            with self.subTest(boundary=boundary):
+                with self.assertRaisesRegex(ValueError, "PHY-to-PSE mapping"):
+                    validate.check_dts(mutated, spec)
 
     def test_requested_config_and_mutations(self):
         common = (validate.ROOT / "local-build/hpe-1920/config.common").read_text()

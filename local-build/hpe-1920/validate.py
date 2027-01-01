@@ -46,8 +46,10 @@ def check_dts(text, spec):
     budgets = re.findall(r"regulator-power-budget-milliwatt\s*=\s*<(\d+)>\s*;", text)
     require(budgets == [str(spec["budget"])], "Wrong board power budget")
     pairs = [(int(a), int(b)) for a, b in re.findall(r"&phy(\d+)\s*\{\s*pses\s*=\s*<&pse_pi(\d+)>\s*;\s*\};", text)]
-    # JG922A lan1..8 are phy8..15 reversed. JG928A reverses each bank of 8.
-    mapping = {8 + i: 7 - i for i in range(8)} if count == 8 else {i: (i // 8) * 8 + 7 - i % 8 for i in range(48)}
+    # Native MCU mapping after power-on is direct, not the legacy daemon's
+    # reversed mapping retained across warm reboots. JG922A starts at phy8.
+    first_phy = 8 if count == 8 else 0
+    mapping = {first_phy + i: i for i in range(count)}
     require(len(pairs) == count and dict(pairs) == mapping, "Wrong/duplicate PHY-to-PSE mapping or an SFP mapped to PSE")
     require('current-speed = <19200>;' in text, "Wrong PSE UART speed")
     require('vmain-supply = <&poe_supply>;' in text, "Missing main supply")
