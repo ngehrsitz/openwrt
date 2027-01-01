@@ -3,10 +3,19 @@
 Test date: 2027-01-01. This report belongs to the fork-only build branch,
 not the upstream board patches. No PR was opened and JG928A was not flashed.
 
-**BLOCKED by cold-boot testing:** a subsequent full power cycle exposed incorrect
-PoE status mapping. Earlier passing warm-state tests remain valid observations,
-but do not establish reliable operation from power-on. Do not submit this series
-as fully hardware-validated until the startup issue is fixed and retested.
+**Awaiting corrected build and cold-boot retest:** full power loss exposed that
+the initial reversed DTS mapping described inherited legacy MCU state. Both
+board mappings are now direct; the generic driver is intentionally unchanged.
+Earlier passing warm-state tests remain observations of the old image, not
+validation of the correction. JG928A remains hardware-unverified.
+
+The corrected series is on `realtek/hpe-1920-native-pse-v2`, with signed-off
+board commits `7b58f1f89969c77f8c09eed59d1dffdb4563fb76` (JG922A) and
+`6ba667ab9f360e40828dac7c3454d68a6d5e9236` (JG928A). Both corrected DTS files
+preprocess/compile/decode successfully, and decoded DTB phandles confirm all
+8/48 direct front-panel-to-PHY-to-PI links. Nine static tests pass, including
+legacy-reversal and JG928A bank-boundary regression cases. Full schema
+validation and corrected-image hardware validation remain outstanding.
 
 ## Inputs and builds
 
@@ -16,7 +25,7 @@ as fully hardware-validated until the startup issue is fixed and retested.
   `fbd85d7c95030a1a0ee0cd2172f9f240498f1480`.
 - Both full-source builds passed in
   [Actions run 53068731600](https://github.com/ngehrsitz/openwrt/actions/runs/53068731600).
-- Six static tests, both DTS preprocessing/compilation checks and 50 downloaded
+- Six original static tests, both DTS preprocessing/compilation checks and 50 downloaded
   artifact checksums passed. Image manifests passed the requested package and
   exclusion checks. These are not device-tree schema validation results.
 - JG922A sysupgrade SHA-256:
@@ -79,12 +88,15 @@ policy. The user intends to reset the switch after testing; no reset was done.
   and its voltage fell back to nominal 54 V; PI5 instead measured approximately
   52.98 V. Cold-boot mapping therefore FAILED. Initial recovery pings also lost
   packets while the AP started; later zero-loss ping does not resolve mapping.
-- Likely cause, not yet experimentally confirmed: legacy realtek-poe v1.3.2
-  explicitly calls `poe_cmd_port_mapping_enable(mcu, false)` during startup
-  (Gen1 opcode 0x02); the native driver's probe lacks equivalent normalization.
-  The old MCU remapping state may survive warm reboots but not power loss.
-  Do not blindly reverse the DTS mapping to compensate for an unnormalized
-  firmware state. A driver initialization fix and another cold boot are needed.
+- The earlier proposed generic-driver remapping-disable fix was rejected after
+  checking upstream GS110TPP conversion `ded52f63db` (PR #25298). That conversion
+  intentionally keeps native MCU remapping enabled and uses direct numbering;
+  disabling it reverses front-panel PoE LEDs too. The legacy daemon's state
+  survives warm reboots until the first power cycle. Our correction therefore
+  maps JG922A phy8..15 to PI0..7 and JG928A phy0..47 to PI0..47, leaving the driver
+  unchanged. The cold-boot JG922A observation (physical port 6 draws through PI5)
+  supports this correction; JG928A is based on matching protocol/upstream
+  precedent and remains unverified on hardware. Retest corrected firmware.
 
 - The U6 Pro is a class-4 PD, but observations around 5.6–7.3 W do not prove
   full 30 W port operation or aggregate 180 W supply-budget enforcement.
