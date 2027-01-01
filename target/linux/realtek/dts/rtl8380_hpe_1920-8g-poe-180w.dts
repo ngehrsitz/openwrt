@@ -59,12 +59,12 @@
 &pse_pi6 { vpwr-supply = <&poe_supply>; };
 &pse_pi7 { vpwr-supply = <&poe_supply>; };
 
-/* The MCU numbers lan1..lan8 (phy8..phy15) in reverse. */
-&phy8  { pses = <&pse_pi7>; };
-&phy9  { pses = <&pse_pi6>; };
-&phy10 { pses = <&pse_pi5>; };
-&phy11 { pses = <&pse_pi4>; };
-&phy12 { pses = <&pse_pi3>; };
-&phy13 { pses = <&pse_pi2>; };
-&phy14 { pses = <&pse_pi1>; };
-&phy15 { pses = <&pse_pi0>; };
+/* Native MCU mapping after power-on: lan1..lan8 -> PSE PI0..PI7. */
+&phy8  { pses = <&pse_pi0>; };
+&phy9  { pses = <&pse_pi1>; };
+&phy10 { pses = <&pse_pi2>; };
+&phy11 { pses = <&pse_pi3>; };
+&phy12 { pses = <&pse_pi4>; };
+&phy13 { pses = <&pse_pi5>; };
+&phy14 { pses = <&pse_pi6>; };
+&phy15 { pses = <&pse_pi7>; };
