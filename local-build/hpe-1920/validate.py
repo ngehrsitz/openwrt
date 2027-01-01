@@ -102,7 +102,7 @@ def pinned_feeds(root=ROOT):
 def check_config(path, board):
     spec = BOARDS[board]
     values = dict(re.findall(r"^(CONFIG_[^=\s]+)=(.*)$", Path(path).read_text(), re.M))
-    for key in ("CONFIG_TARGET_realtek", f'CONFIG_TARGET_realtek_{spec["subtarget"]}', f'CONFIG_TARGET_realtek_{spec["subtarget"]}_DEVICE_{spec["profile"]}'):
+    for key in ("CONFIG_DEVEL", "CONFIG_TARGET_realtek", f'CONFIG_TARGET_realtek_{spec["subtarget"]}', f'CONFIG_TARGET_realtek_{spec["subtarget"]}_DEVICE_{spec["profile"]}'):
         require(values.get(key) == "y", f"Missing {key}")
     devices = [key for key, value in values.items() if key.startswith("CONFIG_TARGET_") and "_DEVICE_" in key and value == "y"]
     require(len(devices) == 1, "Exactly one device profile must be selected")

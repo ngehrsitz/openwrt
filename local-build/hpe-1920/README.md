@@ -48,6 +48,11 @@ The resulting firmware package manifest is checked too. No ALL, SDK, or
 ImageBuilder build is enabled. LuCI HTTPS is included, but this is a switch
 image without DHCP servers.
 
+All feeds are pinned, but only the required feed packages and their dependencies
+are installed. Installing every package from the pinned video feed introduces
+unrelated Qt Kconfig dependency loops. `CONFIG_DEVEL=y` makes the host-LLVM
+toolchain choice effective during `make defconfig`.
+
 The runner reclaims only named unused preinstalled Android/.NET/GHC/CodeQL/
 PowerShell/Azure directories and requires at least **25 GiB free after package
 installation**. It does not delete source, workspace, or build directories.
