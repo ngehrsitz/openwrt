@@ -72,6 +72,20 @@ named build phases, filesystem free/used space sampled every five seconds, and
 whole-filesystem growth and reports the maximum observed, not an unsampled
 absolute peak. Measurements include the final firmware/artifact/cache stage.
 
+Measured successful full builds in Actions run `53068731600` (source
+`fbd85d7c95030a1a0ee0cd2172f9f240498f1480`, 2027-01-01):
+
+| Board | Maximum measured workspace | Maximum observed filesystem growth | Minimum free space | Job duration |
+| --- | --- | --- | --- | --- |
+| JG922A | 16.55 GiB | 16.43 GiB | 92.39 GiB | 1h 20m 56s |
+| JG928A | 16.57 GiB | 16.46 GiB | 92.36 GiB | 1h 20m 11s |
+
+These include the locally duplicated download cache and artifacts, but exclude
+the runner's preinstalled software from workspace usage. They are observations
+for these pinned builds, not a guaranteed upper bound; retain the 25 GiB free
+space preflight. The roughly 16 GiB available on the local Windows disk is too
+tight for a safe full build.
+
 `feeds.lock` pins **all five active feeds** from `feeds.conf.default`. They were
 resolved at implementation time using their upstream development heads:
 these feed repositories use `master`, not `main` (the public API returned 422
@@ -123,12 +137,31 @@ the regex validator cannot prove schema compliance. A successful firmware
 compilation is also not a dt-schema validation result. Schema validation is
 currently **unavailable/not run**, not "passed".
 
-**Hardware-test limitation:** the current JG922A baseline has no attached PD
-and reads 0 W. Admin-control and topology checks can be performed separately,
-but proving the physical port mapping and power delivery requires the user to
-attach and move a PoE-powered device. Static validation and successful builds
-must not be reported as physical power-delivery tests. Leave the production
-JG928A untouched.
+## JG922A hardware validation (2027-01-01)
+
+The successful build above was installed on the test JG922A using normal
+sysupgrade after image compatibility and SHA-256 verification. The management
+configuration, temporary SSH key and existing fan setting were preserved.
+
+- Native discovery: Nuvoton M05xx LAN MCU, BCM59121 (`0xe121`), eight ports
+  across one PSE chip; no PSE supply warning in the captured driver log.
+- All eight copper ports expose native PSE status through ubus and full ethtool,
+  enabled/searching with a 30000 mW per-port limit. Both SFP ports expose no PSE.
+- Each copper port passed ethtool disable/enable and ubus state verification;
+  its original enabled state was restored. The legacy daemon is absent.
+- Fan target remains 5000 RPM with alarm 0, via preserved `/etc/rc.local`.
+- Warm reboot passed: native discovery/status on all eight ports, SFP exclusion,
+  management SSH, enabled port settings and the fan target/alarm were rechecked.
+  The running device tree contains the 180000 mW supply budget; this verifies
+  configuration, not power-budget enforcement under load.
+- Installed LuCI resources contain native PoE/PSE device options and consume
+  the verified ubus PSE status. HTTPS returns the LuCI login page (HTTP 403
+  before authentication). Authenticated browser rendering/control was not tested.
+
+**Hardware-test limitation:** no attached powered device was present. Proving
+physical port mapping and power delivery requires attaching and moving an IEEE
+PoE-powered device. No class-4 load, overload, cold-boot or physical power-delivery
+test is implied. The production JG928A was neither flashed nor power-cycled.
 
 No rootfs overlay or fan-speed default is installed. **Do not add a 5000-RPM
 upstream default.** Preserve any existing hardware-specific fan setting through
