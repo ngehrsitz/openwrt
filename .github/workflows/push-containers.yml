@@ -11,6 +11,7 @@ on:
     branches-ignore:
       - master
       - build/hpe-1920-pse-ci
+      - build/hpe-1920-mode-test
 
 permissions:
   contents: read

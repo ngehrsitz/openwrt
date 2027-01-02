@@ -1,5 +1,11 @@
 # Fork-only HPE 1920 PSE builds
 
+On `build/hpe-1920-mode-test`, the workflow builds **JG928A only** with the
+mode-button/LED patch on top of the corrected native-PSE migration. See
+[MODE-TEST.md](MODE-TEST.md) for this branch's inputs and hardware checklist.
+The migration-only workflow/build results documented below are historical;
+they do not validate the new button/LED image.
+
 See [VALIDATION.md](VALIDATION.md) for the final results and limitations, and
 [SUBMISSION.md](SUBMISSION.md) for the draft upstream submission and companion
 Linux binding work. These documents belong only to the build branch.

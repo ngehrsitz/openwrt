@@ -9,6 +9,9 @@ case "$board" in
 esac
 out="$PWD/artifacts/$board"
 mkdir -p "$out/logs"
+if [[ "$board" == jg928a ]]; then
+    cp local-build/hpe-1920/{MODE-TEST.md,mode-hardware-test.sh} "$out/"
+fi
 # Preserve diagnostics, including for feed/config/download failures.
 exec > >(tee "$out/logs/build.log") 2>&1
 python3 local-build/hpe-1920/storage.py snapshot "$out" --phase before-feeds

@@ -1,26 +1,24 @@
-name: HPE 1920 PSE firmware (fork only)
+name: HPE JG928A mode controls (fork only)
 
 on:
   push:
     branches:
-      - build/hpe-1920-pse-ci
+      - build/hpe-1920-mode-test
   workflow_dispatch:
     inputs:
       board:
         description: Firmware to build (does not flash any switch)
         required: true
-        default: both
+        default: jg928a
         type: choice
         options:
-          - both
-          - jg922a
           - jg928a
 
 permissions:
   contents: read
 
 concurrency:
-  group: hpe-1920-pse-${{ github.ref }}
+  group: hpe-1920-mode-test-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -37,7 +35,7 @@ jobs:
       - name: Validate fixed board selection and source mappings
         id: select
         env:
-          BOARD_SELECTION: ${{ github.event_name == 'push' && 'both' || inputs.board }}
+          BOARD_SELECTION: jg928a
         run: |
           python3 -B -m unittest discover -s local-build/hpe-1920 -p 'test_*.py' -v
           python3 -B local-build/hpe-1920/validate.py --source
@@ -50,7 +48,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     name: ${{ matrix.board }} / realtek-${{ matrix.subtarget }}
     steps:
@@ -78,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hpe-1920-pse-${{ matrix.board }}-${{ github.sha }}
+          name: hpe-1920-mode-test-${{ matrix.board }}-${{ github.sha }}
           path: artifacts/${{ matrix.board }}/
           if-no-files-found: warn
           retention-days: 7
